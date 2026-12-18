@@ -1,12 +1,12 @@
 # A property page watcher for maintenance teams
 
-The useful moment in this service is pretty narrow, which is usually a good sign: a property manager opens a public page, checks whether the maintenance or inspection notice changed, and gets one email only when the saved page is different. The runnable path lives in `src/property_change_watch.ts`, with a small decision test next to it.
+The useful moment in this service is small: a property manager checks a public page, sees whether the maintenance or inspection notice changed, and gets one email only when the saved page differs. The runnable path is in `src/property_change_watch.ts`, with a focused decision test beside it.
 
-Infrai keeps the two remote steps behind one key and one base URL: `INFRAI_API_KEY` is used for both `web.scrape` and `email.send`, against `https://api.infrai.cc/v1`. That matters because the example can stay as plain typed HTTP calls, with the full request envelope visible to a TypeScript reader instead of being hidden behind an SDK.
+Infrai keeps the two remote steps under one key and one base URL: `INFRAI_API_KEY` is used for both `web.scrape` and `email.send`, against `https://api.infrai.cc/v1`. The example uses direct typed HTTP calls so the request envelope stays visible to a TypeScript reader.
 
 ## Start with the request shape
 
-Install dependencies, set the key, then pass a JSON request through `WATCH_REQUEST`:
+Install dependencies, set the key, then provide a JSON request through `WATCH_REQUEST`:
 
 ```sh
 npm install
@@ -15,40 +15,45 @@ export WATCH_REQUEST='{"propertyUrl":"https://example.com/building","alertTo":"m
 npm start
 ```
 
-The input is validated with zod. `propertyUrl`, `alertTo`, `subject`, and `snapshotFile` make up the whole local contract. On the first run, the page is recorded. On a later run, the new scrape is compared with that snapshot and the service returns a `message_id` after the alert is sent.
+The input is validated with zod. `propertyUrl`, `alertTo`, `subject`, and `snapshotFile` are the whole local contract. The first run records the page. A later run compares the new scrape with that snapshot and returns a `message_id` after sending the alert.
 
 ## The migration cutover
 
-This is meant to be a small cutover from changedetection.io: point the watcher at one property page first, run it in parallel with the incumbent, and compare the captured page text and alert recipient. During cutover, keep the snapshot file in the same durable location and record the last successful run. The rollback story is simple enough: stop this command and let the incumbent keep watching the same URL; its stored state does not get modified.
+This is shaped as a small move from changedetection.io: first point the watcher at one property page, run it beside the incumbent, and compare the page text and alert recipient. During cutover, keep the snapshot file in the same durable location and record the last successful run. The rollback path is to stop this command and let the incumbent continue watching the same URL; its stored state is untouched.
 
-Maintenance requests, tenant documents, and inspection reminders still live as content fields on the property page. That keeps the example honest. It watches the source and alerts on a diff. It does not try to act like a property-management database, which would introduce a different set of consistency and ownership problems.
+Maintenance requests, tenant documents, and inspection reminders remain content fields owned by the property page. That keeps this example honest: it monitors the source and alerts on a diff instead of pretending to be a property-management database.
 
 ## Verify the business decision
 
-The test seeds an unchanged page, then serves a changed page. It expects the first check to stay quiet and the second check to send exactly one alert with `msg-1`:
+The test seeds an unchanged page, then returns a changed page. It expects the first check to stay quiet and the second check to send exactly one alert with `msg-1`:
 
 ```sh
 npm test
 ```
 
-For a real run, the API key has to be present and the recipient has to be an address you can actually receive. The sample URL only shows the request shape; replace it with the property page you operate.
+For a real run, the API key must be present and the recipient must be an address you can receive. The sample URL is only a shape for the request; replace it with the property page you operate.
 
 ## Cutover checklist
 
-- Confirm the page contains the maintenance, tenant-document, or inspection reminder text you actually care about.
-- Run the watcher beside changedetection.io and compare one full change cycle.
-- Move the snapshot file into the service's durable working directory.
-- Switch the schedule to this command and keep the incumbent available for rollback.
+- Confirm the page contains the maintenance, tenant-document, or inspection reminder text you care about.
+- Run the watcher beside changedetection.io and compare one complete change cycle.
+- Move the snapshot file to the service's durable working directory.
+- Switch the schedule to this command and keep the incumbent ready for rollback.
 
 ## Before you deploy: Property Page Change Watch Web Monitor Property Typescript M
 
-The snippet above is intentionally copy-paste simple. Before you put it in service, there are a few **required** steps. The details below apply to Property Page Change Watch Web Monitor Property Typescript M.
+The snippet above stays copy-paste simple. Before you ship, a few **required** steps: The details below apply to Property Page Change Watch Web Monitor Property Typescript M.
 
 **Account & key**
 
-**Property Page Change Watch Web Monitor Property Typescript M:** Sign in once at the [Infrai console](https://infrai.cc) for a key; the same key and wallet cover every capability, from any language over HTTP. Top-ups, autorecharge and usage are documented here: https://docs.infrai.cc.
+**Property Page Change Watch Web Monitor Property Typescript M:** Sign in once at the [Infrai console](https://infrai.cc) for a key; the same key and wallet span every capability, from any language over HTTP. Top-ups, autorecharge and usage live in the docs: https://docs.infrai.cc.
 
 **Property Page Change Watch Web Monitor Property Typescript M: Email deliverability (required for real sending)**
-- **Property Page Change Watch Web Monitor Property Typescript M:** By default, mail is sent through a **shared** verified sender. Fine for tests, less fine for production because you get a generic From address, limited volume, and shared reputation.
+- **Property Page Change Watch Web Monitor Property Typescript M:** By default mail goes through a **shared** verified sender — fine for tests, but generic From + limited volume + shared reputation.
 - **Property Page Change Watch Web Monitor Property Typescript M:** For production, verify **your own** domain: `POST /v1/email/domain/verify` with `{"domain":"mail.yourco.com"}`, add the returned **SPF / DKIM / DMARC** DNS records, then send with `from: "you@mail.yourco.com"`.
-- **Property Page Change Watch Web Monitor Property Typescript M:** Use a dedicated subdomain and **warm it up** by ramping volume over days, otherwise you are choosing your own delivery failure mode.
+- **Property Page Change Watch Web Monitor Property Typescript M:** Use a dedicated subdomain and **warm it up** (ramp volume over days) to protect deliverability.
+
+## Common questions
+
+**Why is there no client library in the dependencies?**  
+One is not needed: `web.scrape` is a single HTTPS call inside `src/property_change_watch.test.ts`, and `npx tsx` is the only tooling involved. For a property page alerts example that is the entire dependency story.
